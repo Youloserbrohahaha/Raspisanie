@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090912">
+<title>School 8-3</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px 15px;
+ background:#090912;color:#f5f2ff;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+}
+main{max-width:600px;margin:auto}
+header{color:#a98aff;font-size:12px;letter-spacing:2px}
+h1{font-size:30px;margin:12px 0 4px}
+#date{color:#9999ad;margin-bottom:20px}
+.card{
+ background:#171625;border:1px solid #302b45;
+ border-radius:20px;padding:20px;margin-bottom:14px
+}
+.tag{color:#ae91ff;font-size:11px;font-weight:bold;letter-spacing:1px}
+.subject{font-size:24px;font-weight:750;margin:12px 0 5px}
+.muted{color:#9999ad;font-size:13px}
+.timer{font-size:55px;font-weight:800;margin:18px 0}
+.progress{height:7px;background:#353047;border-radius:20px;overflow:hidden}
+#bar{height:100%;width:0;background:#a77bff}
+.days{display:flex;gap:7px;overflow:auto;margin:15px 0}
+.days button{
+ background:#171625;color:white;border:1px solid #302b45;
+ padding:11px 15px;border-radius:12px;font-size:14px
+}
+.days button.active{background:#7954d6}
+.lesson{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #302b45}
+.lesson:last-child{border:0}
+.number{background:#302747;color:#c9b5ff;padding:9px 11px;border-radius:10px}
+.lesson-info{flex:1}
+.lesson-info b{display:block;font-size:14px}
+.lesson-info small{color:#9999ad}
+.lesson time{font-size:11px;color:#9999ad;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<header>SCHOOL • 8-3</header>
+<h1>Расписание</h1>
+<div id="date"></div>
+
+<section class="card">
+ <div class="tag" id="status">ЗАГРУЗКА</div>
+ <div class="subject" id="subject">Загрузка...</div>
+ <div class="muted" id="room"></div>
+ <div class="timer" id="timer">--:--</div>
+ <div class="muted" id="ends"></div>
+ <div class="progress"><div id="bar"></div></div>
+</section>
+
+<section class="card">
+ <div class="tag">СЛЕДУЮЩИЙ УРОК</div>
+ <div class="subject" style="font-size:18px" id="next">—</div>
+ <div class="muted" id="nextInfo"></div>
+</section>
+
+<div class="days" id="days"></div>
+<section class="card">
+ <div class="tag" id="dayTitle">УРОКИ</div>
+ <div id="lessons"></div>
+</section>
+</main>
+
+<script>
+const data=[
+["Понедельник","Пн",[
+["Разговоры о важном","206"],
+["Физика","321"],
+["Практикум по русскому языку","213"],
+["География","310"],
+["Английский язык","311/303"],
+["Русский язык","213"],
+["Алгебра","102"]]],
+["Вторник","Вт",[
+["Русский язык","213"],
+["Английский язык","311/303"],
+["История","206"],
+["Практикум по математике","102"],
+["Алгебра","102"],
+["Технология","318/314"],
+["ВиС","102"]]],
+["Среда","Ср",[
+["ОБЗР","219"],
+["Информатика","318"],
+["Английский язык","311/303"],
+["Биология","212"],
+["Физика","321"],
+["Проектная и исследовательская деятельность","309"],
+["Химия","307"]]],
+["Четверг","Чт",[
+["Физкультура","203"],
+["История","206"],
+["Русский язык","213"],
+["Алгебра","102"],
+["Геометрия","102"],
+["Литература","213"],
+["Россия — мои горизонты","206"]]],
+["Пятница","Пт",[
+["Геометрия","102"],
+["История","206"],
+["Химия","307"],
+["Биология","212"],
+["Литература","213"],
+["Физкультура","203"],
+["География","310"]]]
+];
+
+const times=[
+["08:30","09:15"],
+["09:35","10:20"],
+["10:40","11:25"],
+["11:35","12:30"],
+["12:30","13:25"],
+["13:35","14:30"],
+["14:40","15:35"]
+];
+
+const min=s=>{const [h,m]=s.split(":").map(Number);return h*60+m};
+let selected=(new Date().getDay()+6)%7;
+if(selected>4)selected=0;
+
+function showDay(){
+ document.querySelectorAll(".days button").forEach((b,i)=>{
+  b.classList.toggle("active",i===selected);
+ });
+ document.getElementById("dayTitle").textContent=data[selected][0].toUpperCase();
+ document.getElementById("lessons").innerHTML=data[selected][2].map((l,i)=>`
+ <div class="lesson">
+  <span class="number">${i+1}</span>
+  <div class="lesson-info">
+   <b>${l[0]}</b><small>Кабинет ${l[1]}</small>
+  </div>
+  <time>${times[i][0]}–${times[i][1]}</time>
+ </div>`).join("");
+}
+
+document.getElementById("days").innerHTML=data.map((d,i)=>
+ `<button data-day="${i}">${d[1]}</button>`).join("");
+
+document.getElementById("days").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-day]");
+ if(!b)return;
+ selected=Number(b.dataset.day);
+ showDay();
+});
+
+function update(){
+ const now=new Date();
+ const weekday=(now.getDay()+6)%7;
+ const today=weekday<5?weekday:0;
+ const same=selected===today;
+ const clock=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+
+ document.getElementById("date").textContent=
+ now.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+
+ if(!same){
+  document.getElementById("status").textContent="ПРОСМОТР РАСПИСАНИЯ";
+  document.getElementById("subject").textContent="Выбран другой день";
+  document.getElementById("room").textContent=data[selected][0];
+  document.getElementById("timer").textContent="—";
+  document.getElementById("ends").textContent="";
+  document.getElementById("bar").style.width="0%";
+  document.getElementById("next").textContent=data[selected][2][0][0];
+  document.getElementById("nextInfo").textContent="Кабинет "+data[selected][2][0][1];
+  return;
+ }
+
+ let active=-1,next=-1;
+ for(let i=0;i<7;i++){
+  if(clock>=min(times[i][0])&&clock<min(times[i][1])){
+   active=i;break;
+  }
+  if(clock<min(times[i][0])){next=i;break;}
+ }
+
+ if(active>=0){
+  const l=data[today][2][active];
+  const end=min(times[active][1]);
+  const remaining=Math.max(0,Math.ceil(end*60-(now.getHours()*3600+now.getMinutes()*60+now.getSeconds())));
+  document.getElementById("status").textContent="ИДЁТ УРОК";
+  document.getElementById("subject").textContent=l[0];
+  document.getElementById("room").textContent="Кабинет "+l[1];
+  document.getElementById("timer").textContent=
+   String(Math.floor(remaining/60)).padStart(2,"0")+":"+
+   String(remaining%60).padStart(2,"0");
+  document.getElementById("ends").textContent="Звонок в "+times[active][1];
+  document.getElementById("bar").style.width=
+   Math.max(0,Math.min(100,(clock-min(times[active][0]))/(end-min(times[active][0]))*100))+"%";
+  next=active+1;
+ }else if(next>=0){
+  const remaining=Math.max(0,Math.ceil(min(times[next][0])*60-(now.getHours()*3600+now.getMinutes()*60+now.getSeconds())));
+  document.getElementById("status").textContent="ПЕРЕМЕНА";
+  document.getElementById("subject").textContent="Перемена";
+  document.getElementById("room").textContent="Следующий урок скоро";
+  document.getElementById("timer").textContent=
+   String(Math.floor(remaining/60)).padStart(2,"0")+":"+
+   String(remaining%60).padStart(2,"0");
+  document.getElementById("ends").textContent="Начало в "+times[next][0];
+  document.getElementById("bar").style.width="0%";
+ }else{
+  document.getElementById("status").textContent="УРОКИ ЗАКОНЧИЛИСЬ";
+  document.getElementById("subject").textContent="На сегодня всё";
+  document.getElementById("room").textContent="";
+  document.getElementById("timer").textContent="✓";
+  document.getElementById("ends").textContent="";
+  document.getElementById("bar").style.width="100%";
+  next=-1;
+ }
+
+ if(next>=0&&next<7){
+  const l=data[today][2][next];
+  document.getElementById("next").textContent=l[0];
+  document.getElementById("nextInfo").textContent="Кабинет "+l[1]+" • "+times[next][0];
+ }else{
+  document.getElementById("next").textContent="Уроков больше нет";
+  document.getElementById("nextInfo").textContent="";
+ }
+}
+
+showDay();
+update();
+setInterval(update,1000);
+</script>
+</body>
+</html>
